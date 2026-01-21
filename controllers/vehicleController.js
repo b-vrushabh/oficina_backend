@@ -1,13 +1,23 @@
 const Vehicle = require('../models/Vehicle');
 const User = require('../models/User');
+const { formatLicensePlate, validateLicensePlate } = require('../utils/helpers');
+const { getMakes, getModels, getFuelTypesForModel, getAllFuelTypes } = require('../data/vehicleData');
 
 // Create vehicle (customer only)
 exports.createVehicle = async (req, res) => {
   try {
-    const { brand, model, licensePlate, year } = req.body;
+    const { brand, model, licensePlate, year, fuelType } = req.body;
+
+    // Validate license plate format
+    if (!validateLicensePlate(licensePlate)) {
+      return res.status(400).json({ message: 'Formato de matrícula inválido. Use: AA-00-AA, 00-AA-00 ou 00-00-AA' });
+    }
+
+    // Format license plate
+    const formattedPlate = formatLicensePlate(licensePlate);
 
     // Check if license plate already exists
-    const existingVehicle = await Vehicle.findOne({ licensePlate });
+    const existingVehicle = await Vehicle.findOne({ licensePlate: formattedPlate });
     if (existingVehicle) {
       return res.status(400).json({ message: 'Matrícula já registada' });
     }
@@ -16,8 +26,9 @@ exports.createVehicle = async (req, res) => {
       owner: req.user.id,
       brand,
       model,
-      licensePlate,
-      year
+      licensePlate: formattedPlate,
+      year,
+      fuelType
     });
 
     // Add vehicle to user's vehicles array
@@ -69,7 +80,7 @@ exports.getVehicle = async (req, res) => {
 exports.updateVehicle = async (req, res) => {
   try {
     const vehicle = await Vehicle.findById(req.params.id);
-    
+
     if (!vehicle) {
       return res.status(404).json({ message: 'Veículo não encontrado' });
     }
@@ -79,12 +90,19 @@ exports.updateVehicle = async (req, res) => {
       return res.status(403).json({ message: 'Sem permissão para editar este veículo' });
     }
 
-    const { brand, model, licensePlate, year } = req.body;
+    const { brand, model, licensePlate, year, fuelType } = req.body;
 
     if (brand) vehicle.brand = brand;
     if (model) vehicle.model = model;
-    if (licensePlate) vehicle.licensePlate = licensePlate;
+    if (licensePlate) {
+      // Validate license plate format
+      if (!validateLicensePlate(licensePlate)) {
+        return res.status(400).json({ message: 'Formato de matrícula inválido. Use: AA-00-AA, 00-AA-00 ou 00-00-AA' });
+      }
+      vehicle.licensePlate = formatLicensePlate(licensePlate);
+    }
     if (year) vehicle.year = year;
+    if (fuelType !== undefined) vehicle.fuelType = fuelType;
 
     await vehicle.save();
 
@@ -121,6 +139,52 @@ exports.deleteVehicle = async (req, res) => {
 
     res.json({ message: 'Veículo apagado com sucesso' });
 
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// ==========================================
+// Vehicle Data Cascade Endpoints (Public)
+// ==========================================
+
+// Get all vehicle makes
+exports.getVehicleMakes = async (req, res) => {
+  try {
+    const makes = getMakes();
+    res.json(makes);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Get models for a specific make
+exports.getVehicleModels = async (req, res) => {
+  try {
+    const { make } = req.params;
+    const models = getModels(make);
+    res.json(models);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Get fuel types for a specific make and model
+exports.getVehicleFuelTypes = async (req, res) => {
+  try {
+    const { make, model } = req.params;
+    const fuelTypes = getFuelTypesForModel(make, model);
+    res.json(fuelTypes);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Get all fuel types
+exports.getAllFuelTypes = async (req, res) => {
+  try {
+    const fuelTypes = getAllFuelTypes();
+    res.json(fuelTypes);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

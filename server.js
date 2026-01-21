@@ -6,9 +6,13 @@ const dotenv = require('dotenv');
 dotenv.config();
 
 const connectDB = require('./config/db');
+const { initScheduler } = require('./services/schedulerService');
 
 // Conectar à base de dados
-connectDB();
+connectDB().then(() => {
+  // Initialize scheduler after database connection is established
+  initScheduler();
+});
 
 const app = express();
 
@@ -26,6 +30,8 @@ const bookingRoutes = require('./routes/bookingRoutes');
 const shiftRoutes = require('./routes/shiftRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const priceSimulationRoutes = require('./routes/priceSimulationRoutes');
+const statisticsRoutes = require('./routes/statisticsRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 const errorMiddleware = require('./middleware/errorMiddleware');
 
 // Rota de teste
@@ -46,6 +52,8 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/shifts', shiftRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/simulations', priceSimulationRoutes);
+app.use('/api/statistics', statisticsRoutes);
+app.use('/api/payments', paymentRoutes);
 
 // Error handler (sempre no fim)
 app.use(errorMiddleware);

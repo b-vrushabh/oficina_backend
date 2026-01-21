@@ -10,7 +10,12 @@ const VehicleSchema = new mongoose.Schema({
   brand: { type: String, required: true },
   model: { type: String, required: true },
   licensePlate: { type: String, required: true, unique: true },
-  year: { type: Number }
+  year: { type: Number },
+  fuelType: {
+    type: String,
+    enum: ['gasoline', 'diesel', 'electric', 'hybrid', 'lpg'],
+    default: null
+  }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Vehicle', VehicleSchema);
